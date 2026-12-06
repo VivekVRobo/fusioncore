@@ -177,18 +177,28 @@ def collect_metrics(bag):
     else:
         result["filter"] = None
 
-    nav = read_navsat(bag)
-    if nav:
-        topic, declared, observed, expected = nav
-        result["navsat_covariance"] = {
-            "topic": topic,
-            "declared_sigma_median_m": declared,
-            "observed_second_difference_median_m": observed,
-            "expected_second_difference_m": expected,
-            "smoothing_ratio": expected / max(observed, 1e-9),
-        }
-    else:
+    # The optional raw NavSatFix stream is diagnostic enrichment. A corrupt or
+    # unreadable secondary stream must not discard valid GNSS-status/NIS results
+    # or abort processing of later bags in the caller's loop.
+    try:
+        nav = read_navsat(bag)
+    except Exception as exc:
         result["navsat_covariance"] = None
+        result["navsat_covariance_status"] = "read_error"
+        result["navsat_covariance_error"] = str(exc)
+    else:
+        result["navsat_covariance_status"] = "ok" if nav else "unavailable"
+        if nav:
+            topic, declared, observed, expected = nav
+            result["navsat_covariance"] = {
+                "topic": topic,
+                "declared_sigma_median_m": declared,
+                "observed_second_difference_median_m": observed,
+                "expected_second_difference_m": expected,
+                "smoothing_ratio": expected / max(observed, 1e-9),
+            }
+        else:
+            result["navsat_covariance"] = None
 
     return result
 
@@ -246,6 +256,10 @@ def report_text(result):
         if health["heading_sigma_median_deg"] > 45.0:
             print("  Heading is effectively unknown, which inflates the position "
                   "covariance and pushes NIS down.")
+
+    if result.get("navsat_covariance_status") == "read_error":
+        print("  NavSatFix covariance diagnostic unavailable (%s)"
+              % result.get("navsat_covariance_error", "unknown error"))
 
     nav = result["navsat_covariance"]
     if nav:
