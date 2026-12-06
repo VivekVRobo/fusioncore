@@ -225,6 +225,9 @@ def report_text(result):
     nis = result["nis"]
     if nis is None:
         print("  no NIS samples: every fix failed a quality gate before the chi2 test")
+        if result.get("navsat_covariance_status") == "read_error":
+            print("  NavSatFix covariance diagnostic unavailable (%s)"
+                  % result.get("navsat_covariance_error", "unknown error"))
         return
 
     med = nis["median"]
