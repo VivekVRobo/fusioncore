@@ -45,6 +45,9 @@ jobs:
           rosdep update
           rosdep install -r --from-paths . --ignore-src --rosdistro ${{ matrix.ros_distro }} -y
 
+      - name: Test dependency-light Python tools
+        run: python3 -m unittest discover -s tools/tests -p 'test_*.py'
+
       - name: Build
         run: |
           source /opt/ros/${{ matrix.ros_distro }}/setup.sh
