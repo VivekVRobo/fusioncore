@@ -74,6 +74,26 @@ class OptionalNavSatFailureTests(unittest.TestCase):
         self.assertIsNone(result["navsat_covariance"])
         self.assertNotIn("navsat_covariance_error", result)
 
+    def test_zero_median_nis_reports_underconfidence_without_division_by_zero(self):
+        gnss = [SimpleNamespace(
+            mahalanobis_sq=0.0,
+            rejection_reason="accepted",
+            accepted=True,
+            chi2_threshold=7.815,
+        )]
+        with patch.object(tool, "read", return_value=(gnss, [])), patch.object(
+            tool, "read_navsat", return_value=None
+        ):
+            result = tool.collect_metrics("/bags/static-run")
+
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            tool.report_text(result)
+
+        self.assertEqual(result["nis"]["median"], 0.0)
+        self.assertIn("UNDERCONFIDENT: median NIS is zero", output.getvalue())
+        self.assertIn("outlier rejection is INERT", output.getvalue())
+
     def test_text_report_exposes_secondary_diagnostic_failure(self):
         result = {
             "bag": "run-a",
