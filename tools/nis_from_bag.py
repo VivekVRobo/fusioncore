@@ -240,8 +240,12 @@ def report_text(result):
               "earned, so its gain is too low to correct its own error."
               % (med / EXPECTED_NIS))
     elif med < EXPECTED_NIS / 3.0:
-        print("  UNDERCONFIDENT by %.0fx: covariance far larger than the errors "
-              "warrant." % (EXPECTED_NIS / med))
+        if med == 0.0:
+            print("  UNDERCONFIDENT: median NIS is zero, so covariance is far larger "
+                  "than the observed errors.")
+        else:
+            print("  UNDERCONFIDENT by %.0fx: covariance far larger than the errors "
+                  "warrant." % (EXPECTED_NIS / med))
         print("  Consequence: the gain is too high, so the filter tracks GNSS noise "
               "instead of smoothing it.")
         if nis["max"] < threshold:
